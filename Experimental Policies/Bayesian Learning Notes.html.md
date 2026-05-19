@@ -870,9 +870,9 @@ plot_grid(gamma.plot,dirichlet.plot,nrow=1)
 :::
 
 
-## Monte Carlo Sampling to Estimate Parameters
+### Monte Carlo Sampling to Estimate Parameters
 
-### Linear Regression
+#### Linear Regression
 
 Lets say we are performing a linear regression, described by $y = \alpha + \beta \cdot x_1 + \epsilon$ where $\epsilon \sim N(0,\frac{1}{\tau})$.  The natural conjugate priors for each parameter are $\alpha \sim N(\mu_{\alpha},\frac{1}{\tau^2_{\alpha}})$, $\beta \sim N(\mu_{\beta},\frac{1}{\tau^2_{\beta}})$ and $\tau^2 \sim Gamma(\alpha_{\tau},\beta_{\tau})$.  The marginal posterior distributions are algebraically messy, and Gibbs sampling provides a convenient way to sample from them.  However we can use Monte Carlo sampling to estimate the posterior distribution of each parameter.  This is done by iteratively sampling from the conditional posterior distributions of each parameter given the current values of the other parameters.  This is known as Gibbs sampling.  The conditional posterior distributions are: 
 
@@ -885,7 +885,7 @@ These conditionals can be solved by monte carlo chains, which  should converge t
 
 This only works if there are known conjugacies between priors and posteriors, or if there are many parameters from which to sample from.  In this case we can use the Metropolis-Hastings sampling algorithm to sample from the posterior distribution.  This works by proposing new values for each parameter based on a proposal distribution, and then accepting or rejecting the proposed values based on the ratio of the posterior probabilities of the proposed and current values.  This allows us to sample from the posterior distribution even when there are no conjugate priors.
 
-### Evaluating Sampling Chains using`.
+#### Evaluating Sampling Chains.
 
 Chain convergence is important to ensure stability of estimates. The `coda` package has a variety of tools to assist in evaluating convergence of MCMC chains.  Here is an example of how to use `coda` to evaluate convergence of a simple MCMC chain.
 
@@ -1098,6 +1098,187 @@ heidel_bad  <- heidel.diag(bad_mcmc)
 :::
 
 
+### Using JAGS
+
+JAGS is just another Gibbs sampler.  It is a MCMC simulation that uses an Adaptive Rejection Metropolis sampler
+
+
+::: {.cell}
+
+```{.r .cell-code}
+library(rjags)
+library(R2jags)
+
+#example linear model
+
+linear.model.JAGS <- function()
+  {
+  for(i in 1:n){
+    y[i] ~ dnorm(mu[i],tau2) #stochastic relationship
+    mu[i] <- alpha + beta*(x[i]-x.bar) #deterministic relationship
+    }
+  x.bar <- mean(x)
+  alpha ~ dnorm(0.0, 1.0E-4)
+  beta ~ dnorm(0.0, 1.0E-4)
+  sigma2 <- 1.0/tau2
+  tau2 ~ dgamma(0.1,0.1)
+}
+
+#simulate data
+n = 100
+x = rnorm(n,3.0)
+y = 1.0 + 2.0*(x-3.0) + rnorm(n,sd=0.5)
+#define data
+dat.JAGS = list(y = y, x = x, n = n)
+
+#set initial values
+inits.JAGS = list(list(alpha=0.0,beta=0.0,tau2=1.0))
+
+#multiple initial values
+inits.JAGS = list(list(alpha=0.0,beta=0.0,tau2=1.0),
+                  list(alpha=10.0,beta=10.0,tau2=10.0),
+                  list(alpha=-10.0,beta=-10.0,tau2=100.0))
+
+ #random initial values
+inits.JAGS = function(){
+  return(list(alpha=rnorm(1),beta=rnorm(1),tau2=rgamma(0.1,0.1)))
+}
+
+#set parameters to simulate
+para.JAGS = c('alpha','beta','tau2','sigma2')
+
+#Run JAGS (R2jags)
+fit.JAGS = jags(data=dat.JAGS,
+                inits=inits.JAGS,
+                parameters.to.save = para.JAGS,
+                n.chains=3,
+                n.iter=9000,
+                n.burnin=1000,
+                model.file=linear.model.JAGS)
+```
+
+::: {.cell-output .cell-output-stdout}
+
+```
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Observed stochastic nodes: 100
+   Unobserved stochastic nodes: 3
+   Total graph size: 511
+
+Initializing model
+```
+
+
+:::
+
+```{.r .cell-code}
+print(fit.JAGS)
+```
+
+::: {.cell-output .cell-output-stdout}
+
+```
+Inference for Bugs model at "/var/folders/h5/m7dw4gg1481fgjnbpfp2svr40000gq/T//Rtmp6t8aBE/modelc0195042b11.txt", fit using jags,
+ 3 chains, each with 9000 iterations (first 1000 discarded), n.thin = 8
+ n.sims = 3000 iterations saved. Running time = 0.227 secs
+         mu.vect sd.vect    2.5%     25%     50%     75%   97.5%  Rhat n.eff
+alpha      1.176   0.051   1.076   1.142   1.178   1.210   1.275 1.001  2600
+beta       2.017   0.045   1.928   1.987   2.018   2.047   2.106 1.001  2000
+sigma2     0.250   0.036   0.188   0.224   0.247   0.273   0.331 1.001  3000
+tau2       4.076   0.585   3.021   3.657   4.051   4.459   5.324 1.001  3000
+deviance 143.867   2.488 141.021 142.015 143.248 145.033 150.176 1.002  2200
+
+For each parameter, n.eff is a crude measure of effective sample size,
+and Rhat is the potential scale reduction factor (at convergence, Rhat=1).
+
+DIC info (using the rule: pV = var(deviance)/2)
+pV = 3.1 and DIC = 147.0
+DIC is an estimate of expected predictive error (lower deviance is better).
+```
+
+
+:::
+
+```{.r .cell-code}
+par(mfrow = c(3, 2))
+traceplot(fit.JAGS)
+```
+
+::: {.cell-output-display}
+![](Bayesian-Learning-Notes_files/figure-html/using-jags-1.png){width=672}
+:::
+
+::: {.cell-output-display}
+![](Bayesian-Learning-Notes_files/figure-html/using-jags-2.png){width=672}
+:::
+
+::: {.cell-output-display}
+![](Bayesian-Learning-Notes_files/figure-html/using-jags-3.png){width=672}
+:::
+
+::: {.cell-output-display}
+![](Bayesian-Learning-Notes_files/figure-html/using-jags-4.png){width=672}
+:::
+
+::: {.cell-output-display}
+![](Bayesian-Learning-Notes_files/figure-html/using-jags-5.png){width=672}
+:::
+
+```{.r .cell-code}
+par(mfrow = c(1, 1))
+
+fit.JAGS.mcmc = as.mcmc(fit.JAGS)
+
+#gelman diagnostic for chains
+gelman.diag(fit.JAGS.mcmc)
+```
+
+::: {.cell-output .cell-output-stdout}
+
+```
+Potential scale reduction factors:
+
+         Point est. Upper C.I.
+alpha         1.000      1.001
+beta          1.001      1.005
+deviance      1.005      1.011
+sigma2        1.001      1.001
+tau2          0.999      0.999
+
+Multivariate psrf
+
+1
+```
+
+
+:::
+:::
+
+
+### Bayesian Linear Regression
+
+Bayesian linear regression fits $Y_i\mid\beta,\sigma^2 \sim N(\beta_0 + \beta_1 \times x_{i,1}... + \beta_j\times x_{j,i},\sigma^2)$.  This multiparameter model requires priors for both $\sigma$ and the $\beta$ parameters.  Some options:
+
+- **Jeffrey's prior** is flat $\pi(\beta)\propto1$, but we also need to know sigma, which would make it $\pi({\beta,\sigma})\propto \frac{1}{\sigma^2}$.  This gives you a pure likelihood-based inference (*e.g.* no prior information)
+- **Zellner's g-prior** is normal, presuming a known sigma, or $\beta\mid\sigma\sim N[0,\frac{\sigma}{g}(X^T\cdot X)^{-1}]$, this means that the co-efficients are defined by the geometry of the data (X).  Generally g is based on the number of observations and $g=\frac{1}{n}$ so a large n means a smaller g, and a stronger prior.  This means that this uses regularization along with the likelihood based inference.
+- **Bayesian LASSO (or BLASSO) prior:**.  In this case $\pi(\beta_j)\propto exp(-\frac{\mid \beta \mid}{\tau^2})$.  This indicates sparsity, *e.g.* many small $\beta$ values, but allowing a few to be large.  This makes it good for variable selection
+- **Spike and slab priors**: This is a mixture of $\beta_j\mid\gamma_j\sim(1-\gamma_j)N(0,\tau_0^2) + \gamma_jN(0,\tau_i^2)$ where $\gamma\sim\text{Bernoulli}(\pi)$.  Imagine sampling where $\gamma$ is 0 or 1.  This means that if $\tau_0$ is small (and $\gamma_j=0$), $\beta_j$ could safely be estimated to be concentrated around zero and the parameter is ignored (like BLASSO).  But if $c\tau_1$ is large (and $\gamma_j=1$) then the $\beta_j$ parameter is estimated to be non-zero.  It can also be written as this, where the $Beta(\alpha,\beta)$ describes the sparsity of the data (*e.g.* how common are true signals), and that is used to model the likelihood of inclusion ($\gamma_j$) of a particular value
+
+$$
+\begin{aligned}
+\pi \sim Beta(\alpha,\beta)\\
+\gamma_j \sim Bernoulli(\pi)\\
+\beta_j \mid \gamma_j \sim
+\begin{cases}
+\mathcal{N}(0, \tau_0^2), & \gamma_j = 0 \quad \text{(spike)} \\
+\mathcal{N}(0, \tau_1^2), & \gamma_j = 1 \quad \text{(slab)}
+\end{cases}
+\end{aligned}
+$$
+
 ## Summary Tables
 
 ### Predictive Probability Distributions
@@ -1173,13 +1354,13 @@ sessionInfo()
 ::: {.cell-output .cell-output-stdout}
 
 ```
-R version 4.5.2 (2025-10-31)
-Platform: aarch64-apple-darwin20
-Running under: macOS Tahoe 26.2
+R version 4.6.0 (2026-04-24)
+Platform: aarch64-apple-darwin23
+Running under: macOS Tahoe 26.5
 
 Matrix products: default
-BLAS:   /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib 
-LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
 
 locale:
 [1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
@@ -1191,23 +1372,25 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
- [1] coda_0.19-4.1       extraDistr_1.10.0.1 cowplot_1.2.0      
- [4] invgamma_1.2        knitr_1.51          lubridate_1.9.4    
- [7] forcats_1.0.1       stringr_1.6.0       dplyr_1.1.4        
-[10] purrr_1.2.1         readr_2.1.6         tidyr_1.3.2        
-[13] tibble_3.3.1        ggplot2_4.0.1       tidyverse_2.0.0    
+ [1] R2jags_0.8-9        rjags_4-17          coda_0.19-4.1      
+ [4] extraDistr_1.10.0.4 cowplot_1.2.0       invgamma_1.2       
+ [7] knitr_1.51          lubridate_1.9.5     forcats_1.0.1      
+[10] stringr_1.6.0       dplyr_1.2.1         purrr_1.2.2        
+[13] readr_2.2.0         tidyr_1.3.2         tibble_3.3.1       
+[16] ggplot2_4.0.3       tidyverse_2.0.0    
 
 loaded via a namespace (and not attached):
- [1] gtable_0.3.6       jsonlite_2.0.0     compiler_4.5.2     Rcpp_1.1.1        
- [5] tidyselect_1.2.1   dichromat_2.0-0.1  scales_1.4.0       yaml_2.3.12       
- [9] fastmap_1.2.0      lattice_0.22-7     R6_2.6.1           labeling_0.4.3    
-[13] generics_0.1.4     htmlwidgets_1.6.4  tzdb_0.5.0         pillar_1.11.1     
-[17] RColorBrewer_1.1-3 rlang_1.1.7        stringi_1.8.7      xfun_0.55         
-[21] S7_0.2.1           otel_0.2.0         timechange_0.3.0   cli_3.6.5         
-[25] withr_3.0.2        magrittr_2.0.4     digest_0.6.39      grid_4.5.2        
-[29] rstudioapi_0.17.1  hms_1.1.4          lifecycle_1.0.5    vctrs_0.6.5       
-[33] evaluate_1.0.5     glue_1.8.0         farver_2.1.2       rmarkdown_2.30    
-[37] tools_4.5.2        pkgconfig_2.0.3    htmltools_0.5.9   
+ [1] generics_0.1.4     stringi_1.8.7      lattice_0.22-9     hms_1.1.4         
+ [5] digest_0.6.39      magrittr_2.0.5     evaluate_1.0.5     grid_4.6.0        
+ [9] timechange_0.4.0   RColorBrewer_1.1-3 fastmap_1.2.0      jsonlite_2.0.0    
+[13] scales_1.4.0       R2WinBUGS_2.1-24   abind_1.4-8        cli_3.6.6         
+[17] rlang_1.2.0        withr_3.0.2        yaml_2.3.12        otel_0.2.0        
+[21] parallel_4.6.0     tools_4.6.0        tzdb_0.5.0         boot_1.3-32       
+[25] vctrs_0.7.3        R6_2.6.1           lifecycle_1.0.5    htmlwidgets_1.6.4 
+[29] pkgconfig_2.0.3    pillar_1.11.1      gtable_0.3.6       glue_1.8.1        
+[33] Rcpp_1.1.1-1.1     xfun_0.57          tidyselect_1.2.1   rstudioapi_0.18.0 
+[37] farver_2.1.2       htmltools_0.5.9    rmarkdown_2.31     labeling_0.4.3    
+[41] compiler_4.6.0     S7_0.2.2          
 ```
 
 

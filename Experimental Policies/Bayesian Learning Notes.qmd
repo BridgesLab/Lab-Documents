@@ -698,9 +698,9 @@ library(cowplot)
 plot_grid(gamma.plot,dirichlet.plot,nrow=1)
 ```
 
-## Monte Carlo Sampling to Estimate Parameters
+### Monte Carlo Sampling to Estimate Parameters
 
-### Linear Regression
+#### Linear Regression
 
 Lets say we are performing a linear regression, described by $y = \alpha + \beta \cdot x_1 + \epsilon$ where $\epsilon \sim N(0,\frac{1}{\tau})$.  The natural conjugate priors for each parameter are $\alpha \sim N(\mu_{\alpha},\frac{1}{\tau^2_{\alpha}})$, $\beta \sim N(\mu_{\beta},\frac{1}{\tau^2_{\beta}})$ and $\tau^2 \sim Gamma(\alpha_{\tau},\beta_{\tau})$.  The marginal posterior distributions are algebraically messy, and Gibbs sampling provides a convenient way to sample from them.  However we can use Monte Carlo sampling to estimate the posterior distribution of each parameter.  This is done by iteratively sampling from the conditional posterior distributions of each parameter given the current values of the other parameters.  This is known as Gibbs sampling.  The conditional posterior distributions are: 
 
@@ -713,7 +713,7 @@ These conditionals can be solved by monte carlo chains, which  should converge t
 
 This only works if there are known conjugacies between priors and posteriors, or if there are many parameters from which to sample from.  In this case we can use the Metropolis-Hastings sampling algorithm to sample from the posterior distribution.  This works by proposing new values for each parameter based on a proposal distribution, and then accepting or rejecting the proposed values based on the ratio of the posterior probabilities of the proposed and current values.  This allows us to sample from the posterior distribution even when there are no conjugate priors.
 
-### Evaluating Sampling Chains using`.
+#### Evaluating Sampling Chains.
 
 Chain convergence is important to ensure stability of estimates. The `coda` package has a variety of tools to assist in evaluating convergence of MCMC chains.  Here is an example of how to use `coda` to evaluate convergence of a simple MCMC chain.
 
@@ -832,6 +832,93 @@ gelman.plot(bad_mcmc)
 heidel_good <- heidel.diag(good_mcmc)
 heidel_bad  <- heidel.diag(bad_mcmc)
 ```
+
+### Using JAGS
+
+JAGS is just another Gibbs sampler.  It is a MCMC simulation that uses an Adaptive Rejection Metropolis sampler
+
+```{r using-jags}
+library(rjags)
+library(R2jags)
+
+#example linear model
+
+linear.model.JAGS <- function()
+  {
+  for(i in 1:n){
+    y[i] ~ dnorm(mu[i],tau2) #stochastic relationship
+    mu[i] <- alpha + beta*(x[i]-x.bar) #deterministic relationship
+    }
+  x.bar <- mean(x)
+  alpha ~ dnorm(0.0, 1.0E-4)
+  beta ~ dnorm(0.0, 1.0E-4)
+  sigma2 <- 1.0/tau2
+  tau2 ~ dgamma(0.1,0.1)
+}
+
+#simulate data
+n = 100
+x = rnorm(n,3.0)
+y = 1.0 + 2.0*(x-3.0) + rnorm(n,sd=0.5)
+#define data
+dat.JAGS = list(y = y, x = x, n = n)
+
+#set initial values
+inits.JAGS = list(list(alpha=0.0,beta=0.0,tau2=1.0))
+
+#multiple initial values
+inits.JAGS = list(list(alpha=0.0,beta=0.0,tau2=1.0),
+                  list(alpha=10.0,beta=10.0,tau2=10.0),
+                  list(alpha=-10.0,beta=-10.0,tau2=100.0))
+
+ #random initial values
+inits.JAGS = function(){
+  return(list(alpha=rnorm(1),beta=rnorm(1),tau2=rgamma(0.1,0.1)))
+}
+
+#set parameters to simulate
+para.JAGS = c('alpha','beta','tau2','sigma2')
+
+#Run JAGS (R2jags)
+fit.JAGS = jags(data=dat.JAGS,
+                inits=inits.JAGS,
+                parameters.to.save = para.JAGS,
+                n.chains=3,
+                n.iter=9000,
+                n.burnin=1000,
+                model.file=linear.model.JAGS)
+
+print(fit.JAGS)
+par(mfrow = c(3, 2))
+traceplot(fit.JAGS)
+par(mfrow = c(1, 1))
+
+fit.JAGS.mcmc = as.mcmc(fit.JAGS)
+
+#gelman diagnostic for chains
+gelman.diag(fit.JAGS.mcmc)
+```
+
+### Bayesian Linear Regression
+
+Bayesian linear regression fits $Y_i\mid\beta,\sigma^2 \sim N(\beta_0 + \beta_1 \times x_{i,1}... + \beta_j\times x_{j,i},\sigma^2)$.  This multiparameter model requires priors for both $\sigma$ and the $\beta$ parameters.  Some options:
+
+- **Jeffrey's prior** is flat $\pi(\beta)\propto1$, but we also need to know sigma, which would make it $\pi({\beta,\sigma})\propto \frac{1}{\sigma^2}$.  This gives you a pure likelihood-based inference (*e.g.* no prior information)
+- **Zellner's g-prior** is normal, presuming a known sigma, or $\beta\mid\sigma\sim N[0,\frac{\sigma}{g}(X^T\cdot X)^{-1}]$, this means that the co-efficients are defined by the geometry of the data (X).  Generally g is based on the number of observations and $g=\frac{1}{n}$ so a large n means a smaller g, and a stronger prior.  This means that this uses regularization along with the likelihood based inference.
+- **Bayesian LASSO (or BLASSO) prior:**.  In this case $\pi(\beta_j)\propto exp(-\frac{\mid \beta \mid}{\tau^2})$.  This indicates sparsity, *e.g.* many small $\beta$ values, but allowing a few to be large.  This makes it good for variable selection
+- **Spike and slab priors**: This is a mixture of $\beta_j\mid\gamma_j\sim(1-\gamma_j)N(0,\tau_0^2) + \gamma_jN(0,\tau_i^2)$ where $\gamma\sim\text{Bernoulli}(\pi)$.  Imagine sampling where $\gamma$ is 0 or 1.  This means that if $\tau_0$ is small (and $\gamma_j=0$), $\beta_j$ could safely be estimated to be concentrated around zero and the parameter is ignored (like BLASSO).  But if $c\tau_1$ is large (and $\gamma_j=1$) then the $\beta_j$ parameter is estimated to be non-zero.  It can also be written as this, where the $Beta(\alpha,\beta)$ describes the sparsity of the data (*e.g.* how common are true signals), and that is used to model the likelihood of inclusion ($\gamma_j$) of a particular value
+
+$$
+\begin{aligned}
+\pi \sim Beta(\alpha,\beta)\\
+\gamma_j \sim Bernoulli(\pi)\\
+\beta_j \mid \gamma_j \sim
+\begin{cases}
+\mathcal{N}(0, \tau_0^2), & \gamma_j = 0 \quad \text{(spike)} \\
+\mathcal{N}(0, \tau_1^2), & \gamma_j = 1 \quad \text{(slab)}
+\end{cases}
+\end{aligned}
+$$
 
 ## Summary Tables
 
