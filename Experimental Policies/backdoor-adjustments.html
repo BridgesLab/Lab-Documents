@@ -111,8 +111,15 @@ window.Quarto = {
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
 <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-  
-<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="backdoor-adjustments.md"><i class="bi bi-file-code"></i>Github (GFM)</a></li></ul></div></div>
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#simple-model" id="toc-simple-model" class="nav-link active" data-scroll-target="#simple-model">Simple Model</a></li>
+  <li><a href="#propagation-of-error-in-effect-estimates" id="toc-propagation-of-error-in-effect-estimates" class="nav-link" data-scroll-target="#propagation-of-error-in-effect-estimates">Propagation of Error In Effect Estimates</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="backdoor-adjustments.md"><i class="bi bi-file-code"></i>Github (GFM)</a></li></ul></div></nav>
+</div>
 <main class="content" id="quarto-document-content">
 
 <header id="title-block-header" class="quarto-title-block default">
@@ -146,7 +153,7 @@ window.Quarto = {
 </header>
 
 
-<p>For a particular model with an exposure (<em>e.g.</em> red meat - X) an outcome (<em>e.g.</em> heart disease - Y) and a confoudner (<em>e.g.</em> smoking - Z):</p>
+<p>For a particular model with an exposure (<em>e.g.</em> red meat - X) an outcome (<em>e.g.</em> heart disease - Y) and a confounder (<em>e.g.</em> smoking - Z):</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -172,7 +179,7 @@ window.Quarto = {
 <span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="fu">ggdag</span>(dag, <span class="at">use_labels =</span> <span class="st">"label"</span>, <span class="at">text =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
 <span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_dag</span>() </span>
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>smoking.frac <span class="ot">&lt;-</span> <span class="fl">0.4</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>smoking.frac <span class="ot">&lt;-</span> <span class="fl">0.12</span></span>
 <span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>meat.smoking.frac <span class="ot">&lt;-</span> <span class="fl">0.8</span></span>
 <span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>meat.nonsmoking.frac <span class="ot">&lt;-</span> <span class="fl">0.3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
@@ -189,6 +196,8 @@ Figure&nbsp;1: Back-door path from red meat to heart disease through smoking
 </div>
 </div>
 </div>
+<section id="simple-model" class="level2">
+<h2 class="anchored" data-anchor-id="simple-model">Simple Model</h2>
 <p>For a model like this</p>
 <p><span class="math display">\[P(Y=y|\text{do}(X=x)) = \sum_z(P(Y=y|X=x,Z=z)\cdot P(Z=z)\]</span> or in this case <span class="math display">\[
 \begin{aligned}
@@ -199,44 +208,137 @@ P(\text{CVD} \mid do(\text{Red Meat}))
 \end{aligned}
 \]</span></p>
 <p>The probability of heart disease if everyone ate red meat equals: the disease rate among meat-eating smokers , weighted by the fraction of smokers in the whole population, plus the disease rate among meat-eating non-smokers , weighted by the fraction of non-smokers.</p>
-<p>A practical example is shown below where the rate of smoking is 0.4, the rate of eating meat is 0.8 among smokers and 0.3 among non-smokers. Disease rates are simulated as:</p>
+<p>A practical example is shown below where the rate of smoking is 0.12, the rate of eating meat is 0.8 among smokers and 0.3 among non-smokers. Disease rates are simulated as:</p>
 <ul>
-<li>x = 0, z = 0 (non-smoker, no red meat): 0.10</li>
-<li>x = 1, z = 0 (non-smoker, meat eater): 0.15</li>
-<li>x = 0, z = 1 (smoker, no red meat): 0.25</li>
-<li>x = 1, z = 1 (smoker, meat eater): 0.30</li>
+<li>x = 0, z = 0 (non-smoker, no red meat): 0.050</li>
+<li>x = 1, z = 0 (non-smoker, meat eater): 0.056</li>
+<li>x = 0, z = 1 (smoker, no red meat): 0.100</li>
+<li>x = 1, z = 1 (smoker, meat eater): 0.111</li>
 </ul>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fl">1e6</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">z =</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="fl">0.40</span>),                          <span class="co"># smoking, the odds of which are 40% from a binomial distribution</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="fu">ifelse</span>(z <span class="sc">==</span> <span class="dv">1</span>, meat.smoking.frac, <span class="fl">0.30</span>)),    <span class="co"># red meat</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="fl">0.10</span> <span class="sc">+</span> <span class="fl">0.05</span> <span class="sc">*</span> x <span class="sc">+</span> <span class="fl">0.15</span> <span class="sc">*</span> z)     <span class="co"># heart disease</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Naive (confounded) contrast</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>naive <span class="ot">&lt;-</span> d <span class="sc">|&gt;</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(x) <span class="sc">|&gt;</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">p_y =</span> <span class="fu">mean</span>(y)) <span class="sc">|&gt;</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">effect =</span> <span class="fu">diff</span>(p_y))</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Back-door adjustment: stratum-specific P(Y | X, Z), weighted by marginal P(Z)</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>adjusted <span class="ot">&lt;-</span> d <span class="sc">|&gt;</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(z, x) <span class="sc">|&gt;</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">p_y =</span> <span class="fu">mean</span>(y), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(d <span class="sc">|&gt;</span> <span class="fu">count</span>(z) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">w =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)), <span class="at">by =</span> <span class="st">"z"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(x) <span class="sc">|&gt;</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">p_do =</span> <span class="fu">sum</span>(p_y <span class="sc">*</span> w)) <span class="sc">|&gt;</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">effect =</span> <span class="fu">diff</span>(p_do))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fl">1e6</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">z =</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="fl">0.40</span>),                          <span class="co"># smoking, the odds of which are 40% from a binomial distribution</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="fu">ifelse</span>(z <span class="sc">==</span> <span class="dv">1</span>, meat.smoking.frac, <span class="fl">0.30</span>)),    <span class="co"># red meat</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="fl">0.05</span> <span class="sc">+</span> <span class="fl">0.006</span> <span class="sc">*</span> x <span class="sc">+</span> <span class="fl">0.05</span> <span class="sc">*</span> z)  <span class="co"># Outcome model: baseline 5%, meat adds ~0.6pp, smoking adds ~5pp</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Naive (confounded) contrast</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>naive <span class="ot">&lt;-</span> d <span class="sc">|&gt;</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(x) <span class="sc">|&gt;</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">p_y =</span> <span class="fu">mean</span>(y)) <span class="sc">|&gt;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">effect =</span> <span class="fu">diff</span>(p_y))</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Back-door adjustment: stratum-specific P(Y | X, Z), weighted by marginal P(Z)</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>adjusted <span class="ot">&lt;-</span> d <span class="sc">|&gt;</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(z, x) <span class="sc">|&gt;</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">p_y =</span> <span class="fu">mean</span>(y), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(d <span class="sc">|&gt;</span> <span class="fu">count</span>(z) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">w =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)), <span class="at">by =</span> <span class="st">"z"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(x) <span class="sc">|&gt;</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">p_do =</span> <span class="fu">sum</span>(p_y <span class="sc">*</span> w)) <span class="sc">|&gt;</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">effect =</span> <span class="fu">diff</span>(p_do))</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>estimate_sd <span class="ot">&lt;-</span> <span class="fl">0.1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>This simulation shows a naive effect of red meat consumption on cardiovascular disease of 0.1216619 and a smoking-adjusted effect of 0.0498173</p>
+<p>This simulation shows a naive effect of red meat consumption on cardiovascular disease of 0.0304303 and a smoking-adjusted effect of 0.0060488</p>
+</section>
+<section id="propagation-of-error-in-effect-estimates" class="level2">
+<h2 class="anchored" data-anchor-id="propagation-of-error-in-effect-estimates">Propagation of Error In Effect Estimates</h2>
+<p>This presumes a standard deviation in each of the disease estimates of 0.1</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(purrr)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>logit    <span class="ot">&lt;-</span> <span class="cf">function</span>(p) <span class="fu">log</span>(p <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> p))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>inv_logit <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="dv">1</span> <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> <span class="fu">exp</span>(<span class="sc">-</span>x))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Central values and uncertainty (SD on the logit scale)</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>cells <span class="ot">&lt;-</span> <span class="fu">tribble</span>(</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>x, <span class="sc">~</span>z, <span class="sc">~</span>p_center,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>   <span class="dv">0</span>,  <span class="dv">0</span>, <span class="fl">0.050</span>,   <span class="co"># non-smoker, low meat  -&gt; baseline</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>   <span class="dv">1</span>,  <span class="dv">0</span>, <span class="fl">0.056</span>,   <span class="co"># non-smoker, high meat -&gt; 0.05 * 1.11</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>   <span class="dv">0</span>,  <span class="dv">1</span>, <span class="fl">0.100</span>,   <span class="co"># smoker, low meat      -&gt; 0.05 * 2.0</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>   <span class="dv">1</span>,  <span class="dv">1</span>, <span class="fl">0.111</span>    <span class="co"># smoker, high meat     -&gt; 0.05 * 1.11 * 2.0</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>sd_logit <span class="ot">&lt;-</span> estimate_sd   <span class="co"># ~ +/- a few percentage points of wiggle</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>p_smoke  <span class="ot">&lt;-</span> <span class="fl">0.40</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>one_draw <span class="ot">&lt;-</span> <span class="cf">function</span>(i) {</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>  probs <span class="ot">&lt;-</span> cells <span class="sc">|&gt;</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">p =</span> <span class="fu">inv_logit</span>(<span class="fu">rnorm</span>(<span class="fu">n</span>(), <span class="fu">logit</span>(p_center), sd_logit)))</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Back-door adjustment computed analytically from the drawn parameters</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>  p_do1 <span class="ot">&lt;-</span> probs<span class="sc">$</span>p[probs<span class="sc">$</span>x <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> probs<span class="sc">$</span>z <span class="sc">==</span> <span class="dv">0</span>] <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p_smoke) <span class="sc">+</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>           probs<span class="sc">$</span>p[probs<span class="sc">$</span>x <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> probs<span class="sc">$</span>z <span class="sc">==</span> <span class="dv">1</span>] <span class="sc">*</span> p_smoke</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>  p_do0 <span class="ot">&lt;-</span> probs<span class="sc">$</span>p[probs<span class="sc">$</span>x <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> probs<span class="sc">$</span>z <span class="sc">==</span> <span class="dv">0</span>] <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p_smoke) <span class="sc">+</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>           probs<span class="sc">$</span>p[probs<span class="sc">$</span>x <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> probs<span class="sc">$</span>z <span class="sc">==</span> <span class="dv">1</span>] <span class="sc">*</span> p_smoke</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">draw =</span> i, <span class="at">effect =</span> p_do1 <span class="sc">-</span> p_do0)</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>draws <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5000</span>, one_draw)</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>draws <span class="sc">|&gt;</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean   =</span> <span class="fu">mean</span>(effect),</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">median =</span> <span class="fu">median</span>(effect),</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">lo95ci   =</span> <span class="fu">quantile</span>(effect, <span class="fl">0.025</span>),</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>    <span class="at">hi95ci   =</span> <span class="fu">quantile</span>(effect, <span class="fl">0.975</span>)</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption=</span><span class="st">"Summary of effect estimates"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Summary of effect estimates</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">mean</th>
+<th style="text-align: right;">median</th>
+<th style="text-align: right;">lo95ci</th>
+<th style="text-align: right;">hi95ci</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0.0081035</td>
+<td style="text-align: right;">0.0080223</td>
+<td style="text-align: right;">-0.0054246</td>
+<td style="text-align: right;">0.0216612</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(draws, <span class="fu">aes</span>(effect)) <span class="sc">+</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">60</span>) <span class="sc">+</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="fl">0.008</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Adjusted risk difference, P(Y|do(X=1)) - P(Y|do(X=0))"</span>) <span class="sc">+</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_classic</span>(<span class="at">base_size=</span><span class="dv">16</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="backdoor-adjustments_files/figure-html/error-propagation-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
 
 </main>
 <!-- /main column -->
