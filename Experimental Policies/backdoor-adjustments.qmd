@@ -122,7 +122,7 @@ library(purrr)
 
 set.seed(42)
 
-logit    <- function(p) log(p / (1 - p))
+logit     <- function(p) log(p / (1 - p))
 inv_logit <- function(x) 1 / (1 + exp(-x))
 
 # Central values and uncertainty (SD on the logit scale)
@@ -133,8 +133,9 @@ cells <- tribble(
    0,  1, 0.100,   # smoker, low meat      -> 0.05 * 2.0
    1,  1, 0.111    # smoker, high meat     -> 0.05 * 1.11 * 2.0
 )
-sd_logit <- estimate_sd   # ~ +/- a few percentage points of wiggle
-p_smoke  <- 0.40
+
+sd_logit <- estimate_sd   # ~ +/- 1.5pp on a 5% risk; roughly matches a Beta(50, 950) baseline
+p_smoke  <- 0.116  # CDC/NHIS 2022 adult smoking prevalence
 
 one_draw <- function(i) {
   probs <- cells |>
@@ -155,16 +156,17 @@ draws |>
   summarise(
     mean   = mean(effect),
     median = median(effect),
-    lo95ci   = quantile(effect, 0.025),
-    hi95ci   = quantile(effect, 0.975)
+    lo95ci = quantile(effect, 0.025),
+    hi95ci = quantile(effect, 0.975)
   ) |>
-  kable(caption="Summary of effect estimates")
-  
+  kable(caption = "Summary of effect estimates", digits = 4)
+
 library(ggplot2)
 
 ggplot(draws, aes(effect)) +
   geom_histogram(bins = 60) +
-  geom_vline(xintercept = 0.008, linetype = "dashed") +
+  geom_vline(xintercept = 0.0067, linetype = "dashed") +
+  geom_vline(xintercept = 0, linetype = "dashed", color="yellow") +
   labs(x = "Adjusted risk difference, P(Y|do(X=1)) - P(Y|do(X=0))") +
   theme_classic(base_size=16)
 ```
