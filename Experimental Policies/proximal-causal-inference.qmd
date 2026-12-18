@@ -1,0 +1,147 @@
+---
+title: "Proximal causal inference notes"
+format: html
+---
+
+## Initial Setup
+
+Notation follows Tchetgen Tchetgen et al. (2020):
+
+* **X** = measured confounders (type a)
+* **Z** = treatment-inducing proxy (type b)
+* **W** = outcome-inducing proxy (type c)
+* **U** = unmeasured confounder
+* **A** = exposure
+* **Y** = outcome.
+
+```{r}
+#| label: setup
+#| message: false
+library(dagitty)
+library(ggdag)
+library(ggplot2)
+library(dplyr)
+```
+
+### Base dagitty DAG
+
+```{r}
+#| label: dag-dagitty
+prox_dag <- dagitty('dag {
+  U [latent, pos="2,0"]
+  Z [pos="0,1"]
+  W [pos="4,1"]
+  A [exposure, pos="1,2"]
+  Y [outcome, pos="3,2"]
+  X [pos="2,3"]
+  U -> {Z W A Y}
+  Z -> A
+  W -> Y
+  A -> Y
+  X -> {A Y}
+}')
+
+plot(prox_dag)
+```
+
+### Checking the proxy assumptions
+
+```{r}
+#| label: dsep-checks
+# Condition (10): Z independent of Y given A, U, X
+dseparated(prox_dag, "Z", "Y", c("A", "U", "X"))       # TRUE
+
+# Condition (11): W independent of (A, Z) given U, X
+dseparated(prox_dag, "W", c("A", "Z"), c("U", "X"))    # TRUE
+
+# Drop U from the conditioning set: the U paths reopen
+dseparated(prox_dag, "Z", "Y", c("A", "X"))            # FALSE
+
+# No observed adjustment set exists for A -> Y (prints nothing)
+adjustmentSets(prox_dag)
+```
+
+### Labelled version (ggdag)
+
+```{r}
+#| label: dag-ggdag
+prox_gg <- dagify(
+  Y ~ A + U + W + X,
+  A ~ Z + U + X,
+  Z ~ U,
+  W ~ U,
+  exposure = "A",
+  outcome  = "Y",
+  latent   = "U",
+  labels = c(
+    A = "A: exposure (food quality)",
+    Y = "Y: outcome (healthspan)",
+    U = "U: unmeasured (health-consciousness)",
+    Z = "Z: type b proxy (reads labels)",
+    W = "W: type c proxy (vaccination)",
+    X = "X: type a confounders (neighborhood wealth)"
+  ),
+  coords = list(
+    x = c(U = 2, Z = 0, W = 4, A = 1, Y = 3, X = 2),
+    y = c(U = 3, Z = 2, W = 2, A = 1, Y = 1, X = 0)
+  )
+)
+
+prox_gg |>
+  node_status() |>
+  ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
+  geom_dag_edges() +
+  geom_dag_point(aes(colour = status)) +
+  geom_dag_text(colour = "white") +
+  geom_dag_label_repel(
+    aes(label = label),
+    data = \(d) distinct(d, name, .keep_all = TRUE),
+    size = 3,
+    show.legend = FALSE
+  ) +
+  theme_dag()
+```
+
+## Assumptions
+
+We assume that the proxies (Z for the exposure A, and W for the outcome Y) are imperfect proxies for the real unmeasured confounder (U).  The main thesis of this paper is that we need to explicitly note whether confounders are the standard type `a` or if they are proxies for the exposure (type `b`) or the outcome (type `c`).
+
+For a treatment-related proxy (type `b`) the equation is assumed to be: $$E(Y|A,Z,X,U)=\beta_0 + \beta_a A + \beta_u U + \beta′_xX$$ where $\beta$ are coefficients for the effects of A, U and X respectively but not Z.  This means that Y is not affected by the treatment proxy.  This is because ZAY are blocked by conditioning on A, and because $Z \leftarrow U \rightarrow Y$, $Z \leftarrow U \rightarrow W \rightarrow Y$, $Z \rightarrow A \leftarrow U \rightarrow Y$ and $Z \rightarrow A \leftarrow U \rightarrow W \rightarrow Y$ are all blocked by conditioning on U.  $Z \rightarrow A \leftarrow X \rightarrow Y$ is opened by conditioning on the collider A, but blocked by conditioning on the non-collider X.  This assumes that there **can be no Z-Y link except through A, U or X.**
+
+Similarly for an outcome-related proxy(type `c`) the equation is: $$E(W|A,Z,X,U)=\eta_0 + \eta_u U + \eta'_x X$$  
+
+This assumption is that it does not depend on A or Z.  This means that the outcome proxy can not be related to the exposure or the exposure proxy except through U or X.  This is because $W \rightarrow Y \leftarrow A$ and WYXA are blocked as colliders and $W \leftarrow U \rightarrow Z$ and $W \leftarrow U \rightarrow A$ are blocked by conditioning on U
+.  Overall this assumes there there is an assumption that there **can be no A-W link except through U**.
+
+These should also be **relevant** (*e.g.* W must be U-relevant ($\eta_u \neq 0$), and Z must be associated with U.
+
+This makes the causal parameter of interest $E(Y_{a+1}-Y_a|U,X)$, so the change in the outcome by one unit of A, given the two confounder sets.  Our best guess of the unmeasured U is $E(U | A, Z, X)$, so the equations change to these, since X and A are fixed by the conditioning.
+
+$$E(Y|A,Z,X)=\beta_0 + \beta_a A + \beta_u E(U | A, Z, X) + \beta′_xX$$ 
+
+and 
+
+$$E(W|A,Z,X)=\eta_0 + \eta_u E(U | A, Z, X) + \eta'_x X$$ 
+
+Now we can rearrange to 
+
+$$E(U|A,Z,X)=\frac{E(W|A,Z,X)-\eta_0 - \eta'_x X}{\eta_u} = \frac{E(W|A,Z,X)}{\eta_u}-\frac{\eta_0}{\eta_u}-\frac{\eta_x'X}{\eta_u} $$
+
+This can be substituted into the first equation as 
+
+$$E(Y|A,Z,X)=\beta_0 + \beta_a A + \beta_u \left[ \frac{E(W|A,Z,X)}{\eta_u}-\frac{\eta_0}{\eta_u}-\frac{\eta'_xX}{\eta_u} \right]+ \beta′_xX$$ 
+
+Multiplying the inside terms by $\beta_u$ gives:
+
+$$E(Y|A,Z,X)=\beta_0 + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)-\frac{\beta_u\eta_0}{\eta_u}-\frac{\beta_u\eta'_x}{\eta_u}\cdot X + \beta′_xX$$ 
+
+This rearranges to: $$E(Y|A,Z,X)=\beta_0 -\frac{\beta_u\eta_0}{\eta_u} + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)-X\left(\frac{\beta_u\eta'_x}{\eta_u} + \beta′_x\right)$$ 
+
+and with sign conversion on X: $$E(Y|A,Z,X)=\beta_0 -\frac{\beta_u\eta_0}{\eta_u} + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)+X\left( \beta′_x-\frac{\beta_u\eta'_x}{\eta_u} \right)$$ 
+
+This givecs
+
+* Intercept $\beta_0 -\frac{\beta_u\eta_0}{\eta_u}$
+* Coefficient for A is $\beta_a$.  This is the only parameter with a causal interpretation, the rest are nuisance parameters.
+* Coefficient for X is $\beta′_x - \frac{\beta_u\eta'_x}{\eta_u}$.  If $\beta_u=0$ there is no confounding from W or U to address.
+* Coefficient for E(W|A,Z,X) is $\frac{\beta_u}{\eta_u}$
