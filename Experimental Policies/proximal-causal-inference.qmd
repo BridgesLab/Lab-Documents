@@ -135,7 +135,7 @@ Multiplying the inside terms by $\beta_u$ gives:
 
 $$E(Y|A,Z,X)=\beta_0 + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)-\frac{\beta_u\eta_0}{\eta_u}-\frac{\beta_u\eta'_x}{\eta_u}\cdot X + \beta′_xX$$ 
 
-This rearranges to: $$E(Y|A,Z,X)=\beta_0 -\frac{\beta_u\eta_0}{\eta_u} + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)-X\left(\frac{\beta_u\eta'_x}{\eta_u} + \beta′_x\right)$$ 
+This rearranges to: $$E(Y|A,Z,X)=\beta_0 -\frac{\beta_u\eta_0}{\eta_u} + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)-X\left(\frac{\beta_u\eta'_x}{\eta_u} - \beta′_x\right)$$ 
 
 and with sign conversion on X: $$E(Y|A,Z,X)=\beta_0 -\frac{\beta_u\eta_0}{\eta_u} + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)+X\left( \beta′_x-\frac{\beta_u\eta'_x}{\eta_u} \right)$$ 
 

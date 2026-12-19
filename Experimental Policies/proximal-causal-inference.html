@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.10.18">
+<meta name="generator" content="quarto-1.10.19">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -71,7 +71,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="proximal-causal-inference_files/libs/quarto-html/tippy.umd.min.js"></script>
 <script src="proximal-causal-inference_files/libs/quarto-html/anchor.min.js"></script>
 <link href="proximal-causal-inference_files/libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="proximal-causal-inference_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="proximal-causal-inference_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="proximal-causal-inference_files/libs/bootstrap/bootstrap.min.js"></script>
 <link href="proximal-causal-inference_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="proximal-causal-inference_files/libs/bootstrap/bootstrap-917079515d91bccb85b543faf8aa8bb6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
@@ -264,7 +264,7 @@ window.Quarto = {
 <p><span class="math display">\[E(Y|A,Z,X)=\beta_0 + \beta_a A + \beta_u \left[ \frac{E(W|A,Z,X)}{\eta_u}-\frac{\eta_0}{\eta_u}-\frac{\eta'_xX}{\eta_u} \right]+ \beta′_xX\]</span></p>
 <p>Multiplying the inside terms by <span class="math inline">\(\beta_u\)</span> gives:</p>
 <p><span class="math display">\[E(Y|A,Z,X)=\beta_0 + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)-\frac{\beta_u\eta_0}{\eta_u}-\frac{\beta_u\eta'_x}{\eta_u}\cdot X + \beta′_xX\]</span></p>
-<p>This rearranges to: <span class="math display">\[E(Y|A,Z,X)=\beta_0 -\frac{\beta_u\eta_0}{\eta_u} + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)-X\left(\frac{\beta_u\eta'_x}{\eta_u} + \beta′_x\right)\]</span></p>
+<p>This rearranges to: <span class="math display">\[E(Y|A,Z,X)=\beta_0 -\frac{\beta_u\eta_0}{\eta_u} + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)-X\left(\frac{\beta_u\eta'_x}{\eta_u} - \beta′_x\right)\]</span></p>
 <p>and with sign conversion on X: <span class="math display">\[E(Y|A,Z,X)=\beta_0 -\frac{\beta_u\eta_0}{\eta_u} + \beta_a A +  \frac{\beta_u}{\eta_u}\cdot E(W|A,Z,X)+X\left( \beta′_x-\frac{\beta_u\eta'_x}{\eta_u} \right)\]</span></p>
 <p>This givecs</p>
 <ul>
